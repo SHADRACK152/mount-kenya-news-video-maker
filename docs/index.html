@@ -68,7 +68,7 @@ button:disabled{background:#78809a;color:#fff;cursor:default}
     <button id="make">Make video</button>
     </fieldset>
     <button type="button" id="share" hidden>Share to WhatsApp</button>
-    <a class="plain" id="save" hidden>Save video</a>
+    <a class="plain" id="save" hidden>Save video (HD 1080)</a>
     <p id="status" role="status"></p>
     <p>Videos you choose and make stay on this device. Nothing is uploaded.</p>
   </form>
@@ -104,6 +104,7 @@ function wrap(text, width) {
 }
 function draw() {
   ctx.clearRect(0, 0, 1080, 1080);
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(frame, 0, 0, 1080, 1080);
   ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
   line(TAG, 422, 571, 34, 300);
@@ -133,6 +134,7 @@ function place(w, h) {
 const tiny = canvasOf(32, 19), blur = tiny.getContext('2d');
 // image(context, x, y, width, height) draws the current video frame
 function compose(o, image, w, h) {
+  o.imageSmoothingQuality = 'high';
   o.fillStyle = '#000';
   o.fillRect(0, 0, 1080, 1080);
   if (image) {
@@ -140,7 +142,6 @@ function compose(o, image, w, h) {
     if (dw < 1079.5 || dh < 635.5) {          // space around the video: fill it with a soft copy
       const k = Math.max(32 / w, 19 / h);
       image(blur, (32 - w * k) / 2, (19 - h * k) / 2, w * k, h * k);
-      o.imageSmoothingQuality = 'high';
       o.drawImage(tiny, 0, 0, 1080, 636);
       o.fillStyle = 'rgba(0,0,0,.35)';
       o.fillRect(0, 0, 1080, 636);
@@ -383,7 +384,9 @@ $('form').onsubmit = async e => {
     made = { file: new File([blob], $('save').download, { type: blob.type }), text };
     $('save').hidden = $('share').hidden = false;
     $('save').click();
-    say('Done. If it did not download by itself, press Save video.');
+    const w = $('video').videoWidth, h = $('video').videoHeight, stretched = place(w, h)[2] / w > 1.3;
+    say('Done in HD (1080 × 1080). If it did not download by itself, press Save video. In WhatsApp, choose HD before you send.'
+      + (stretched ? ` The original clip is only ${w} × ${h}, so it may look soft.` : ''));
   } catch (err) { say(err.message); }
   busy(false);
 };
