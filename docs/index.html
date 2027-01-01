@@ -19,6 +19,7 @@ input,textarea{display:block;width:100%;margin-top:6px;padding:11px 12px;font:in
 textarea{resize:vertical;min-height:120px}
 button{width:100%;padding:13px;font:inherit;font-weight:700;border-radius:6px;cursor:pointer;border:0;background:#c80000;color:#fff}
 fieldset{border:0;margin:0;padding:0;min-width:0}
+#get{margin:0 0 16px}
 #save{display:block;text-align:center;text-decoration:none;padding:13px;font-weight:700;border-radius:6px}
 #save[hidden]{display:none}
 .plain{background:#fff;color:#0018a8;border:1px solid #0018a8;margin-top:10px}
@@ -35,6 +36,8 @@ button:disabled{background:#78809a;cursor:default}
     <h1>Mount Kenya News video maker</h1>
     <fieldset id="fields">
     <label>Background video<input type="file" id="file" accept="video/*"></label>
+    <label>Or paste a video link<input type="url" id="link" placeholder="https://"></label>
+    <button type="button" class="plain" id="get">Get video from link</button>
     <label>Headline (red bar)<input id="headline" maxlength="60" value="YOUR HEADLINE"></label>
     <label>Caption<textarea id="caption" maxlength="260">Type your caption here</textarea></label>
     <label>Date<input type="date" id="date"></label>
@@ -100,6 +103,41 @@ function use(video) {
 }
 const say = t => $('status').textContent = t;
 $('file').onchange = () => use($('file').files[0] || null);
+
+// A web page may only read videos from sites that allow it; social media pages never do.
+const PAGES = /(^|\.)(youtube\.com|youtu\.be|facebook\.com|fb\.watch|tiktok\.com|instagram\.com|x\.com|twitter\.com|vimeo\.com|dailymotion\.com)$/i;
+const INSTEAD = ' Download the video to your device, then use the file box above.';
+async function fetchVideo(text) {
+  let url;
+  try { url = new URL(text.trim()); } catch { throw Error('Paste a full link that starts with https://'); }
+  if (!/^https?:$/.test(url.protocol)) throw Error('Paste a full link that starts with https://');
+  if (PAGES.test(url.hostname)) throw Error(`${url.hostname.replace(/^www\./, '')} does not let websites take its videos.` + INSTEAD);
+  let r;
+  try { r = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' }); }
+  catch { throw Error('That site cannot be reached, or does not let websites take its videos.' + INSTEAD); }
+  if (!r.ok) throw Error(`That link did not work (error ${r.status}). Check it and try again.`);
+  const type = (r.headers.get('Content-Type') || '').split(';')[0];
+  if (!/^video\/|octet-stream$/.test(type)) { r.body.cancel(); throw Error('That link opens a web page, not a video file.' + INSTEAD); }
+  const total = +r.headers.get('Content-Length'), parts = [], reader = r.body.getReader();
+  for (let got = 0; ;) {
+    let chunk;
+    try { chunk = await reader.read(); } catch { throw Error('The download stopped early. Try again.'); }
+    if (chunk.done) break;
+    parts.push(chunk.value); got += chunk.value.length;
+    say('Getting the video… ' + (total >= got ? Math.floor(got / total * 100) + '%' : Math.round(got / 1e6) + ' MB'));
+  }
+  return new Blob(parts, { type: type.startsWith('video/') ? type : 'video/mp4' });
+}
+$('get').onclick = async () => {
+  $('fields').disabled = true; say('Getting the video…');
+  try {
+    const video = await fetchVideo($('link').value);
+    $('file').value = '';
+    use(video);
+    say('Video ready.');
+  } catch (err) { say(err.message); }
+  $('fields').disabled = false;
+};
 for (const id of ['headline', 'caption', 'date']) $(id).oninput = draw;
 
 // The finished video is recorded while the clip plays once, so it takes as long as the clip.

@@ -4,7 +4,7 @@ Puts the Mount Kenya News frame, a headline, a caption and a date over a backgro
 
 ## Website (`docs/`)
 
-Runs entirely in the browser. Videos stay on the device and nothing is uploaded. Making a video takes as long as the clip, and the page must stay open. Use an up-to-date Chrome, Edge or Safari.
+Runs entirely in the browser. Videos stay on the device and nothing is uploaded. Making a video takes as long as the clip, and the page must stay open. Use an up-to-date Chrome, Edge or Safari. It can also fetch links that go straight to a video file, when the other site allows it. Links to pages such as Facebook or YouTube need the Windows version.
 
 ## Windows version (`Start video maker.bat`)
 
