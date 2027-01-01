@@ -4,7 +4,11 @@ Puts the Mount Kenya News frame, a headline, a caption and a date over a backgro
 
 ## Website (`docs/`)
 
-Runs entirely in the browser. Videos stay on the device and nothing is uploaded. Most browsers make the video as fast as the device allows. Older ones record it while the clip plays, so the page must stay open. Use an up-to-date Chrome, Edge or Safari. It can also fetch links that go straight to a video file, when the other site allows it. Links to pages such as Facebook or YouTube need the Windows version.
+Runs entirely in the browser. Videos stay on the device and nothing is uploaded. Most browsers make the video as fast as the device allows. Older ones record it while the clip plays, so the page must stay open. Use an up-to-date Chrome, Edge or Safari. It can also fetch links that go straight to a video file, when the other site allows it. Links to pages such as Facebook need the Windows version or the link helper.
+
+## Link helper (`helper/`)
+
+A small password-protected server that fetches videos from social media links for the website, with no database. `render.yaml` sets it up on Render.com, which asks for `TEAM_PASSWORD`. Put the helper's address in `HELPER` in `docs/index.html`. Sites can still refuse some videos.
 
 ## Windows version (`Start video maker.bat`)
 

@@ -20,6 +20,7 @@ h1{font-size:22px;margin:0 0 18px}
 #fit button{margin:0;padding:11px 6px}
 #fit label{margin:0;font-size:14px}
 #fit input{padding:0;accent-color:#0018a8}
+label[hidden]{display:none!important}
 label{display:block;font-weight:700;margin:0 0 16px}
 input,textarea{display:block;width:100%;margin-top:6px;padding:11px 12px;font:inherit;font-weight:400;color:inherit;background:#fff;border:1px solid #8d97b3;border-radius:6px}
 textarea{resize:vertical;min-height:120px}
@@ -58,6 +59,7 @@ button:disabled{background:#78809a;color:#fff;cursor:default}
     <fieldset id="fields">
     <label>Background video<input type="file" id="file" accept="video/*"></label>
     <label>Or paste a video link<input type="url" id="link" placeholder="https://"></label>
+    <label id="passbox" hidden>Team password (for Facebook, TikTok and similar links)<input type="password" id="pass" autocomplete="current-password"></label>
     <button type="button" class="plain" id="get">Get video from link</button>
     <label>Headline (red bar)<input id="headline" maxlength="60" value="YOUR HEADLINE"></label>
     <label>Caption<textarea id="caption" maxlength="260">Type your caption here</textarea></label>
@@ -199,10 +201,32 @@ $('file').onchange = () => use($('file').files[0] || null);
 // A web page may only read videos from sites that allow it; social media pages never do.
 const PAGES = /(^|\.)(youtube\.com|youtu\.be|facebook\.com|fb\.watch|tiktok\.com|instagram\.com|x\.com|twitter\.com|vimeo\.com|dailymotion\.com)$/i;
 const INSTEAD = ' Download the video to your device, then use the file box above.';
+// Address of the link helper (see helper/), which can fetch from those sites. Empty: not set up.
+let HELPER = '';
+async function viaHelper(url) {
+  const pass = $('pass').value;
+  if (!pass) throw Error('Type the team password to use links from this site.');
+  const call = async (path, body) => {
+    let r;
+    try { r = await fetch(HELPER + path, { method: body ? 'POST' : 'GET', body, headers: { Authorization: 'Bearer ' + encodeURIComponent(pass) } }); }
+    catch { throw Error('The link helper cannot be reached. Try again in a minute.'); }
+    if (!r.ok) throw Error((await r.json().catch(() => ({}))).error || 'The link helper had a problem. Try again in a minute.');
+    return r;
+  };
+  say('Getting the video… The first link of the day can take a minute.');
+  const { job } = await (await call('/fetch', url.href)).json();
+  for (;;) {
+    const j = await (await call('/job/' + job)).json();
+    if (j.state === 'error') throw Error(j.message + INSTEAD);
+    if (j.state === 'done') return download(await call('/clip/' + job), 'video/mp4');
+    await new Promise(r => setTimeout(r, 1500));
+  }
+}
 async function fetchVideo(text) {
   let url;
   try { url = new URL(text.trim()); } catch { throw Error('Paste a full link that starts with https://'); }
   if (!/^https?:$/.test(url.protocol)) throw Error('Paste a full link that starts with https://');
+  if (HELPER && PAGES.test(url.hostname)) return viaHelper(url);
   if (PAGES.test(url.hostname)) throw Error(`${url.hostname.replace(/^www\./, '')} does not let websites take its videos.` + INSTEAD);
   let r;
   try { r = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' }); }
@@ -210,6 +234,9 @@ async function fetchVideo(text) {
   if (!r.ok) throw Error(`That link did not work (error ${r.status}). Check it and try again.`);
   const type = (r.headers.get('Content-Type') || '').split(';')[0];
   if (!/^video\/|octet-stream$/.test(type)) { r.body.cancel(); throw Error('That link opens a web page, not a video file.' + INSTEAD); }
+  return download(r, type.startsWith('video/') ? type : 'video/mp4');
+}
+async function download(r, type) {
   const total = +r.headers.get('Content-Length'), parts = [], reader = r.body.getReader();
   for (let got = 0; ;) {
     let chunk;
@@ -218,8 +245,9 @@ async function fetchVideo(text) {
     parts.push(chunk.value); got += chunk.value.length;
     say('Getting the video… ' + (total >= got ? Math.floor(got / total * 100) + '%' : Math.round(got / 1e6) + ' MB'));
   }
-  return new Blob(parts, { type: type.startsWith('video/') ? type : 'video/mp4' });
+  return new Blob(parts, { type });
 }
+$('passbox').hidden = !HELPER;
 $('get').onclick = async () => {
   busy(true); say('Getting the video…');
   try {

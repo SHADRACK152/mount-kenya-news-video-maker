@@ -1,0 +1,14 @@
+# Render.com setup for the link helper. Render asks for TEAM_PASSWORD when it is created.
+services:
+  - type: web
+    name: mount-kenya-news-helper
+    runtime: docker
+    plan: free
+    rootDir: helper
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    envVars:
+      - key: TEAM_PASSWORD
+        sync: false
+      - key: SITE
+        value: https://shadrack152.github.io
