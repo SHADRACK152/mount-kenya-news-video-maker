@@ -18,17 +18,12 @@ h1{font-size:22px;margin:0 0 18px}
 #video{position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
 #grab{position:absolute;left:0;top:0;width:100%;height:58.889%;touch-action:none;cursor:grab}
 #grab:active{cursor:grabbing}
-#fit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 18px}
-#fit button{margin:0;padding:11px 6px}
-#fit label{margin:0;font-size:14px}
-#fit input{padding:0;accent-color:#0018a8}
 label[hidden]{display:none!important}
 label{display:block;font-weight:700;margin:0 0 16px}
 input,textarea{display:block;width:100%;margin-top:6px;padding:11px 12px;font:inherit;font-weight:400;color:inherit;background:#fff;border:1px solid #8d97b3;border-radius:6px}
 textarea{resize:vertical;min-height:120px}
 button{width:100%;padding:13px;font:inherit;font-weight:700;border-radius:6px;cursor:pointer;border:0;background:#c80000;color:#fff}
 fieldset{border:0;margin:0;padding:0;min-width:0}
-#fit[hidden]{display:none}
 #get{margin:0 0 16px}
 #save{display:block;text-align:center;text-decoration:none;padding:13px;font-weight:700;border-radius:6px}
 #save[hidden],#share[hidden]{display:none}
@@ -36,6 +31,25 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .plain{background:#fff;color:#0018a8;border:1px solid #0018a8;margin-top:10px}
 button:disabled{background:#78809a;color:#fff;cursor:default}
 :focus-visible{outline:3px solid #2b5cff;outline-offset:2px}
+#edit{margin:0 0 18px;padding:14px;background:#fff;border:1px solid #c3cadc;border-radius:8px}
+#edit[hidden]{display:none}
+h2{font-size:17px;margin:0 0 4px}
+#which{margin-top:20px;overflow-wrap:anywhere}
+.hint{margin:0 0 10px;font-size:14px}
+#parts{list-style:none;margin:0;padding:0}
+#parts li{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px;margin-bottom:6px}
+#parts button{margin:0;padding:10px;min-height:44px}
+#parts button:first-child{text-align:left;font-weight:400;overflow-wrap:anywhere}
+#parts button[aria-pressed=true]{background:#0018a8;color:#fff}
+#parts button:disabled{background:#fff;color:#9aa2b8;border-color:#c3cadc}
+#total{margin:8px 0 0;font-weight:700}
+.row{display:grid;gap:10px;margin-top:10px;align-items:end}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.row button{margin:0;padding:11px 6px}
+.row label{margin:0;font-size:14px}
+.row input{font-size:16px}
+.row input[type=range]{padding:0;accent-color:#0018a8}
 #status{position:sticky;bottom:0;margin:14px -8px 0;padding:12px 8px;background:#eef1f7;border-top:1px solid #c3cadc;overflow-wrap:anywhere}
 #status:empty{display:none}
 @media(max-width:600px),(max-width:820px) and (orientation:portrait){
@@ -48,25 +62,47 @@ button:disabled{background:#78809a;color:#fff;cursor:default}
 <body>
 <main>
     <div id="stage">
-      <video id="video" loop playsinline preload="auto"></video>
+      <video id="video" playsinline preload="auto"></video>
       <canvas id="view" width="1080" height="1080"></canvas>
       <div id="grab"></div>
     </div>
   <form id="form">
     <h1>Mount Kenya News video maker</h1>
     <fieldset id="fields">
-    <label>Background video<input type="file" id="file" accept="video/*"></label>
+    <label>Add background videos<input type="file" id="file" accept="video/*" multiple></label>
     <label>Or paste a video link<input type="url" id="link" placeholder="https://"></label>
     <label id="passbox" hidden>Team password (for Facebook, TikTok and similar links)<input type="password" id="pass" autocomplete="current-password"></label>
     <button type="button" class="plain" id="get">Get video from link</button>
-    <fieldset id="fit" hidden>
-      <button type="button" class="plain" id="play">Play</button>
-      <button type="button" class="plain" id="fill">Fill screen</button>
-      <button type="button" class="plain" id="whole">Show whole video</button>
-      <label>Zoom<input type="range" id="zoom" min="1" max="3" step="0.01" value="1"></label>
-      <label>Left / right<input type="range" id="x" min="0" max="1" step="0.005" value="0.5"></label>
-      <label>Up / down<input type="range" id="y" min="0" max="1" step="0.005" value="0.5"></label>
-    </fieldset>
+    <section id="edit" hidden>
+      <h2>Parts of your video</h2>
+      <p class="hint">They play in this order. Tap a part to change it.</p>
+      <ol id="parts"></ol>
+      <p id="total"></p>
+      <div class="row two">
+        <button type="button" class="plain" id="again">Add another section</button>
+        <button type="button" class="plain" id="clear">Start over</button>
+      </div>
+      <h2 id="which"></h2>
+      <div class="row two">
+        <button type="button" class="plain" id="play">Play</button>
+        <label>Move through the clip<input type="range" id="seek" min="0" max="1" step="0.1" value="0"></label>
+      </div>
+      <div class="row two">
+        <label>Start<input id="start" autocomplete="off"></label>
+        <label>End<input id="end" autocomplete="off"></label>
+        <button type="button" class="plain" id="starthere">Start here</button>
+        <button type="button" class="plain" id="endhere">End here</button>
+      </div>
+      <div class="row two">
+        <button type="button" class="plain" id="fill">Fill screen</button>
+        <button type="button" class="plain" id="whole">Show whole video</button>
+      </div>
+      <div class="row three">
+        <label>Zoom<input type="range" id="zoom" min="1" max="3" step="0.01" value="1"></label>
+        <label>Left / right<input type="range" id="x" min="0" max="1" step="0.005" value="0.5"></label>
+        <label>Up / down<input type="range" id="y" min="0" max="1" step="0.005" value="0.5"></label>
+      </div>
+    </section>
     <label>Headline (red bar)<input id="headline" maxlength="60" value="YOUR HEADLINE"></label>
     <label>Caption<textarea id="caption" maxlength="260">Type your caption here</textarea></label>
     <label>Date<input type="date" id="date"></label>
@@ -132,18 +168,18 @@ function draw() {
 }
 
 // Where a w x h video sits in the 1080x636 area. Zoom 1 just fills it; less leaves space around the video.
-function place(w, h) {
-  const k = Math.max(1080 / w, 636 / h) * $('zoom').value, dw = w * k, dh = h * k;
-  return [(1080 - dw) * $('x').value, (636 - dh) * $('y').value, dw, dh];
+function place(w, h, part) {
+  const k = Math.max(1080 / w, 636 / h) * part.zoom, dw = w * k, dh = h * k;
+  return [(1080 - dw) * part.x, (636 - dh) * part.y, dw, dh];
 }
 const tiny = canvasOf(32, 19), blur = tiny.getContext('2d');
 // image(context, x, y, width, height) draws the current video frame
-function compose(o, image, w, h) {
+function compose(o, image, w, h, part) {
   o.imageSmoothingQuality = 'high';
   o.fillStyle = '#000';
   o.fillRect(0, 0, 1080, 1080);
   if (image) {
-    const [x, y, dw, dh] = place(w, h);
+    const [x, y, dw, dh] = place(w, h, part);
     if (dw < 1079.5 || dh < 635.5) {          // space around the video: fill it with a soft copy
       const k = Math.max(32 / w, 19 / h);
       image(blur, (32 - w * k) / 2, (19 - h * k) / 2, w * k, h * k);
@@ -158,53 +194,185 @@ function compose(o, image, w, h) {
   }
   o.drawImage(overlay, 0, 0);
 }
+const say = t => $('status').textContent = t;
+const busy = on => $('fields').disabled = on;
+
+// The finished video is made of parts. Each is a section of a source video, with its own position:
+// { source: { blob, url, name, w, h, duration }, start, end, zoom, x, y }
+let parts = [], current = 0, recording = false;
+const part = () => parts[current];
+const total = () => parts.reduce((t, p) => t + p.end - p.start, 0);
+
 function show() {
-  const v = $('video');
-  compose(view, v.readyState > 1 && v.videoWidth && ((c, ...at) => c.drawImage(v, ...at)), v.videoWidth, v.videoHeight);
+  const v = $('video'), p = part(), ready = p && v.src === p.source.url && v.readyState > 1 && v.videoWidth;
+  compose(view, ready && ((c, ...at) => c.drawImage(v, ...at)), v.videoWidth, v.videoHeight, p);
 }
 let playing;
-function loop() { show(); playing = requestAnimationFrame(loop); }
+function loop() {
+  const v = $('video');
+  if (!recording && part() && v.currentTime >= part().end && !v.seeking) v.currentTime = part().start;
+  if (document.activeElement !== $('seek')) $('seek').value = v.currentTime;
+  show();
+  playing = requestAnimationFrame(loop);
+}
 $('video').onplay = () => { cancelAnimationFrame(playing); loop(); $('play').textContent = 'Pause'; };
 $('video').onpause = () => { cancelAnimationFrame(playing); $('play').textContent = 'Play'; };
-$('video').onloadeddata = () => {
-  const w = $('video').videoWidth, h = $('video').videoHeight;
-  $('fit').hidden = !w;
-  if (!w) return say('This browser cannot open that video. Try an MP4 file.');
-  $('zoom').min = Math.floor(Math.min(1080 / w, 636 / h) / Math.max(1080 / w, 636 / h) * 100) / 100;
-  fit(1);
+$('video').onended = () => { if (!recording && part()) { $('video').currentTime = part().start; $('video').play(); } };
+$('video').onloadeddata = $('video').onseeked = show;
+
+// Waits for a video event, but not forever: some phones hold back loading until the video is played.
+const once = (v, event) => new Promise(r => { v.addEventListener(event, r, { once: true }); setTimeout(r, 4000); });
+async function goTo(time) {
+  const seeked = once($('video'), 'seeked');
+  $('video').currentTime = time;
+  await seeked;
+}
+async function select(i) {
+  const v = $('video');
+  current = i;
+  v.pause();
+  list();
+  const p = part();
+  if (!p) { v.removeAttribute('src'); v.load(); return show(); }
+  const { w, h } = p.source, fills = Math.max(1080 / w, 636 / h);
+  $('zoom').min = Math.floor(Math.min(1080 / w, 636 / h) / fills * 100) / 100;
+  $('seek').max = p.source.duration;
+  $('seek').value = p.start;
+  sliders();
+  if (v.src !== p.source.url) {
+    const loaded = once(v, 'loadeddata');
+    v.src = p.source.url;
+    await loaded;
+  }
+  if (part() === p) { await goTo(p.start); show(); }
+}
+
+// Times are typed and shown as minutes:seconds, such as 1:20 or 1:20.5
+function clock(t) {
+  t = Math.round(t * 10) / 10;
+  const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = Math.round((t % 60) * 10) / 10;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + (sec < 10 ? '0' : '') + sec;
+}
+function seconds(text) {
+  if (!/^\s*(\d+:){0,2}\d+([.,]\d+)?\s*$/.test(text)) return NaN;
+  return text.trim().replace(',', '.').split(':').reduce((t, n) => t * 60 + +n, 0);
+}
+function list() {
+  $('edit').hidden = !parts.length;
+  $('parts').replaceChildren(...parts.map((p, i) => {
+    const li = document.createElement('li');
+    const button = (text, label, click) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'plain'; b.textContent = text; b.onclick = click;
+      if (label) b.setAttribute('aria-label', label);
+      li.append(b);
+      return b;
+    };
+    button(`${i + 1}. ${p.source.name}  ${clock(p.start)} – ${clock(p.end)}`, '', () => select(i)).setAttribute('aria-pressed', i === current);
+    button('↑', `Move part ${i + 1} earlier`, () => {
+      const chosen = part();
+      [parts[i - 1], parts[i]] = [parts[i], parts[i - 1]];
+      current = parts.indexOf(chosen);
+      list();
+    }).disabled = !i;
+    button('✕', `Remove part ${i + 1}`, () => remove(i));
+    return li;
+  }));
+  const t = total();
+  $('total').textContent = `Finished length: ${clock(t)}` + (t > 300 ? '. Videos over 5 minutes may fail on a phone.' : '');
+  const p = part();
+  if (!p) return;
+  $('which').textContent = `Change part ${current + 1}`;
+  $('start').value = clock(p.start);
+  $('end').value = clock(p.end);
+}
+function remove(i) {
+  const [gone] = parts.splice(i, 1), chosen = i < current ? current - 1 : Math.min(current, parts.length - 1);
+  if (!parts.some(p => p.source === gone.source)) URL.revokeObjectURL(gone.source.url);
+  select(Math.max(0, chosen));
+}
+function trim(start, end) {
+  const p = part();
+  start = Math.max(0, start); end = Math.min(p.source.duration, end);
+  if (!(end - start >= .2)) say(`The end must be after the start. This clip is ${clock(p.source.duration)} long.`);
+  else { Object.assign(p, { start, end }); say(''); }
+  list();
+}
+$('start').onchange = () => { trim(seconds($('start').value), part().end); goTo(part().start); };
+$('end').onchange = () => { trim(part().start, seconds($('end').value)); goTo(Math.max(part().start, part().end - 2)); };
+for (const id of ['start', 'end']) $(id).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $(id).blur(); } };
+// Past the other end, "here" moves that end too, so a new section can be picked in either order
+$('starthere').onclick = () => { const t = $('video').currentTime, p = part(); trim(t, p.end - t >= .2 ? p.end : p.source.duration); };
+$('endhere').onclick = () => { const t = $('video').currentTime, p = part(); trim(t - p.start >= .2 ? p.start : 0, t); };
+$('seek').oninput = () => { $('video').pause(); $('video').currentTime = $('seek').value; };
+$('play').onclick = () => {
+  const v = $('video'), p = part();
+  if (!v.paused) return v.pause();
+  if (v.currentTime < p.start || v.currentTime >= p.end - .1) v.currentTime = p.start;
+  v.play();
 };
-$('video').onseeked = show;
-function fit(zoom) { $('zoom').value = zoom; $('x').value = $('y').value = .5; show(); }
-$('play').onclick = () => $('video').paused ? $('video').play() : $('video').pause();
+$('again').onclick = () => {
+  const p = part(), from = p.source.duration - p.end >= .2 ? p.end : 0;
+  parts.splice(current + 1, 0, { ...p, start: from, end: p.source.duration });
+  select(current + 1);
+  say(`Part ${current + 1} added. Now choose its start and end.`);
+};
+$('clear').onclick = () => {
+  for (const url of new Set(parts.map(p => p.source.url))) URL.revokeObjectURL(url);
+  parts = [];
+  select(0);
+  say('');
+};
+
+function sliders() { for (const id of ['zoom', 'x', 'y']) $(id).value = part()[id]; }
+function fit(zoom) { Object.assign(part(), { zoom: +zoom, x: .5, y: .5 }); sliders(); show(); }
 $('fill').onclick = () => fit(1);
 $('whole').onclick = () => fit($('zoom').min);
-for (const id of ['zoom', 'x', 'y']) $(id).oninput = show;
+for (const id of ['zoom', 'x', 'y']) $(id).oninput = () => { part()[id] = +$(id).value; show(); };
 $('grab').onpointerdown = e => {
-  if ($('fit').hidden || $('fit').disabled) return;
+  if (!part() || $('fields').disabled) return;
   $('grab').setPointerCapture(e.pointerId);
-  const k = 1080 / $('stage').clientWidth, from = { x: +$('x').value, y: +$('y').value };
-  const [, , dw, dh] = place($('video').videoWidth, $('video').videoHeight);
+  const p = part(), k = 1080 / $('stage').clientWidth, from = { x: p.x, y: p.y };
+  const [, , dw, dh] = place(p.source.w, p.source.h, p), limit = n => Math.min(1, Math.max(0, n));
   $('grab').onpointermove = m => {
-    if (Math.abs(1080 - dw) > 1) $('x').value = from.x + (m.clientX - e.clientX) * k / (1080 - dw);
-    if (Math.abs(636 - dh) > 1) $('y').value = from.y + (m.clientY - e.clientY) * k / (636 - dh);
+    if (Math.abs(1080 - dw) > 1) p.x = limit(from.x + (m.clientX - e.clientX) * k / (1080 - dw));
+    if (Math.abs(636 - dh) > 1) p.y = limit(from.y + (m.clientY - e.clientY) * k / (636 - dh));
+    sliders();
     show();
   };
 };
 $('grab').onpointerup = $('grab').onpointercancel = () => $('grab').onpointermove = null;
-let source = null;                          // the background video
-function use(video) {
-  const v = $('video');
-  v.pause();
-  if (v.src) URL.revokeObjectURL(v.src);
-  source = video;
-  $('fit').hidden = true;
-  say('');
-  if (video) v.src = URL.createObjectURL(video); else { v.removeAttribute('src'); v.load(); show(); }
+
+// Adds a video to the end as a new part
+async function add(blob, name) {
+  const v = document.createElement('video'), url = URL.createObjectURL(blob);
+  v.preload = 'metadata'; v.muted = true; v.src = url;
+  await new Promise(r => { v.onloadedmetadata = v.onerror = r; setTimeout(r, 15000); });
+  if (v.duration === Infinity) {            // recordings made in a browser do not state their length
+    v.currentTime = 1e9;
+    await new Promise(r => { v.ondurationchange = () => isFinite(v.duration) && r(); setTimeout(r, 8000); });
+  }
+  if (!v.videoWidth || !isFinite(v.duration)) {
+    URL.revokeObjectURL(url);
+    throw Error(`This browser cannot open ${name}. Try an MP4 file.`);
+  }
+  const source = { blob, url, name, w: v.videoWidth, h: v.videoHeight, duration: v.duration };
+  v.removeAttribute('src'); v.load();
+  parts.push({ source, start: 0, end: source.duration, zoom: 1, x: .5, y: .5 });
+  await select(parts.length - 1);
+  say(parts.length > 1 ? `Video ready. Added as part ${parts.length}.` : 'Video ready.');
 }
-$('video').onerror = () => source && say('This browser cannot open that video. Try an MP4 file.');
-const busy = on => $('fields').disabled = $('fit').disabled = on;
-const say = t => $('status').textContent = t;
-$('file').onchange = () => use($('file').files[0] || null);
+$('file').onchange = async () => {
+  const problems = [];
+  busy(true);
+  for (const f of [...$('file').files]) {
+    say(`Opening ${f.name}…`);
+    try { await add(f, f.name); } catch (err) { problems.push(err.message); }
+  }
+  $('file').value = '';
+  if (problems.length) say(problems.join(' '));
+  busy(false);
+};
 
 // A web page may only read videos from sites that allow it; social media pages never do.
 const PAGES = /(^|\.)(youtube\.com|youtu\.be|facebook\.com|fb\.watch|tiktok\.com|instagram\.com|x\.com|twitter\.com|vimeo\.com|dailymotion\.com)$/i;
@@ -260,43 +428,102 @@ $('get').onclick = async () => {
   busy(true); say('Getting the video…');
   try {
     const video = await fetchVideo($('link').value);
-    $('file').value = '';
-    use(video);
-    say('Video ready.');
+    await add(video, new URL($('link').value.trim()).hostname.replace(/^www\./, ''));
+    $('link').value = '';
   } catch (err) { say(err.message); }
   busy(false);
 };
 for (const id of ['headline', 'caption', 'date']) $(id).oninput = draw;
 
-// Fast way: re-encode the clip frame by frame, as quickly as the device can. Gives null where that is not possible.
+// Fast way: rebuild the parts frame by frame, as quickly as the device can. Gives null where that is not possible.
+const FPS = 30, RATE = 48000;
 async function convert() {
   if (!('VideoEncoder' in window && 'AudioEncoder' in window)) return null;
-  const m = await import('./mediabunny.min.mjs');
-  const input = new m.Input({ source: new m.BlobSource(source), formats: m.ALL_FORMATS });
+  const m = await import('./mediabunny.min.mjs'), inputs = new Map();
+  let output;
   try {
-    const output = new m.Output({ format: new m.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new m.BufferTarget() });
+    for (const { source } of parts) {
+      if (inputs.has(source)) continue;
+      const input = new m.Input({ source: new m.BlobSource(source.blob), formats: m.ALL_FORMATS });
+      inputs.set(source, { input });
+      const video = await input.getPrimaryVideoTrack(), audio = await input.getPrimaryAudioTrack();
+      if (!video || !await video.canDecode() || (audio && !await audio.canDecode())) return null;
+      inputs.set(source, { input, video, audio });
+    }
+    const hasSound = [...inputs.values()].some(i => i.audio);
+    if (!await m.canEncodeVideo('avc', { width: 1080, height: 1080, bitrate: 10e6 })) return null;
+    if (hasSound && !await m.canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: RATE, bitrate: 192e3 })) return null;
+
     const page = canvasOf(1080, 1080), o = page.getContext('2d', { alpha: false });
-    const job = await m.Conversion.init({
-      input, output, tracks: 'primary', tags: {}, showWarnings: false,
-      video: {
-        codec: 'avc', bitrate: 10e6, frameRate: 30, forceTranscode: true, allowTransformationMetadata: false,
-        processedWidth: 1080, processedHeight: 1080,
-        process(frame) {
-          compose(o, (c, ...at) => frame.draw(c, ...at), frame.displayWidth, frame.displayHeight);
-          return page;
-        },
-      },
-      audio: { codec: 'aac', bitrate: 192e3 },
-    });
-    const kept = job.utilizedTracks.map(t => t.type);
-    if (!job.isValid || !kept.includes('video') || (await input.getPrimaryAudioTrack() && !kept.includes('audio'))) return null;
-    job.onProgress = n => say(`Making your video… ${Math.min(99, Math.floor(n * 100))}%`);
-    await job.execute();
+    output = new m.Output({ format: new m.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new m.BufferTarget() });
+    const pictures = new m.CanvasSource(page, { codec: 'avc', bitrate: 10e6 });
+    const sounds = hasSound && new m.AudioBufferSource({ codec: 'aac', bitrate: 192e3 });
+    output.addVideoTrack(pictures, { frameRate: FPS });
+    if (sounds) output.addAudioTrack(sounds);
+    await output.start();
+
+    const lengths = parts.map(p => Math.max(1, Math.round((p.end - p.start) * FPS)));
+    const all = lengths.reduce((a, b) => a + b);
+    let done = 0;
+    for (const [i, p] of parts.entries()) {
+      const { video, audio } = inputs.get(p.source), frames = lengths[i];
+      const paint = f => compose(o, (c, ...at) => f.draw(c, ...at), f.displayWidth, f.displayHeight, p);
+      const sink = new m.VideoSampleSink(video);
+      const wanted = function* () { for (let n = 0; n < frames; n++) yield p.start + n / FPS; };
+      let n = 0;
+      for await (const frame of sink.samplesAtTimestamps(wanted())) {
+        if (sounds && n % (FPS * 10) === 0) {          // ten seconds of sound at a time
+          const count = Math.min(FPS * 10, frames - n);
+          await sounds.add(await soundOf(m, audio, p.start + n / FPS, count / FPS, n === 0, n + count === frames));
+        }
+        if (frame) { paint(frame); frame.close(); }
+        else if (!n) {                                 // the picture starts a moment after the sound
+          const first = await sink.getSample(await video.getFirstTimestamp());
+          if (first) { paint(first); first.close(); }
+        }
+        await pictures.add(done / FPS, 1 / FPS);
+        n++; done++;
+        if (done % 15 === 0) say(`Making your video… ${Math.min(99, Math.floor(done / all * 100))}%`);
+      }
+    }
+    await output.finalize();
     return new Blob([output.target.buffer], { type: 'video/mp4' });
-  } finally { input.dispose(); }
+  } catch (err) {
+    if (output && output.state !== 'finalized') await output.cancel().catch(() => {});
+    throw err;
+  } finally { for (const { input } of inputs.values()) input.dispose(); }
+}
+// A stretch of a clip's sound as 48 kHz stereo; silence where the clip has none
+async function soundOf(m, track, from, length, first, last) {
+  const mix = new OfflineAudioContext(2, Math.round(length * RATE), RATE);
+  if (track) {
+    const early = from - .05;                          // a little extra each side keeps the joins smooth
+    let whole, next;
+    for await (const { buffer, timestamp } of new m.AudioBufferSink(track).buffers(Math.max(0, early), from + length + .05)) {
+      const rate = buffer.sampleRate;
+      whole = whole || mix.createBuffer(buffer.numberOfChannels, Math.ceil((length + .1) * rate), rate);
+      let at = Math.round((timestamp - early) * rate);
+      if (next !== undefined && Math.abs(at - next) < rate * .01) at = next;
+      next = at + buffer.length;
+      const skip = Math.max(0, -at), put = Math.max(0, at);
+      if (skip >= buffer.length || put >= whole.length) continue;
+      for (let c = 0; c < Math.min(whole.numberOfChannels, buffer.numberOfChannels); c++)
+        whole.copyToChannel(buffer.getChannelData(c).subarray(skip, skip + whole.length - put), c, put);
+    }
+    if (whole) {
+      const player = mix.createBufferSource(), level = mix.createGain();
+      player.buffer = whole;
+      // A very short fade at each cut avoids clicks
+      if (first) { level.gain.setValueAtTime(0, 0); level.gain.linearRampToValueAtTime(1, .01); }
+      if (last) { level.gain.setValueAtTime(1, Math.max(.01, length - .01)); level.gain.linearRampToValueAtTime(0, length); }
+      player.connect(level).connect(mix.destination);
+      player.start(0, .05);
+    }
+  }
+  return mix.startRendering();
 }
 
-// Slow way, for older browsers: record the clip while it plays once, so it takes as long as the clip.
+// Slow way, for older browsers: record the parts while they play, so it takes as long as the finished video.
 const TYPES = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
 let sound;
 async function record() {
@@ -310,44 +537,50 @@ async function record() {
   }
   await sound.audio.resume();
   const before = { muted: v.muted, volume: v.volume };
-  v.pause();
-  Object.assign(v, { loop: false, muted: false, volume: 1, playbackRate: 1 });
+  recording = true;
+  Object.assign(v, { muted: false, volume: 1, playbackRate: 1 });
   sound.speaker.gain.value = 0;
-  if (v.currentTime > 0) await new Promise(r => { v.addEventListener('seeked', r, { once: true }); v.currentTime = 0; });
-  show();
+  await select(0);
   const stream = new MediaStream([...$('view').captureStream(30).getVideoTracks(), ...sound.tape.stream.getAudioTracks()]);
   const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 10e6, audioBitsPerSecond: 192e3 });
-  const parts = [];
-  rec.ondataavailable = e => e.data.size && parts.push(e.data);
-  let raf;
+  const chunks = [], all = total();
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  let waiting = true;
   // Browsers stop drawing hidden pages, so wait until the page is visible again.
   const hide = () => {
+    if (waiting) return;
     if (document.hidden) { v.pause(); if (rec.state === 'recording') rec.pause(); }
     else v.play().then(() => rec.state === 'paused' && rec.resume());
   };
   try {
-    await new Promise((done, fail) => {
-      rec.onstop = done;
-      rec.onerror = () => fail(Error('The recording failed. Try again.'));
-      v.addEventListener('error', () => fail(Error('This video could not be played to the end.')), { once: true });
-      v.onended = () => { show(); rec.stop(); };
-      const tick = () => {
-        say(`Making your video… ${Math.min(99, Math.floor(v.currentTime / v.duration * 100))}%. Keep this page open.`);
-        raf = requestAnimationFrame(tick);
-      };
-      document.addEventListener('visibilitychange', hide);
-      v.play().then(() => { rec.start(1000); tick(); }, fail);
-    });
+    document.addEventListener('visibilitychange', hide);
+    for (let i = 0, before = 0; i < parts.length; i++) {
+      if (i) await select(i);
+      const p = parts[i];
+      while (document.hidden) await new Promise(r => setTimeout(r, 300));
+      await v.play();
+      if (rec.state === 'inactive') rec.start(1000); else rec.resume();
+      waiting = false;
+      while (v.currentTime < p.end && !v.ended) {
+        if (v.error || rec.state === 'inactive') throw Error('The recording failed. Try again.');
+        say(`Making your video… ${Math.min(99, Math.floor((before + v.currentTime - p.start) / all * 100))}%. Keep this page open.`);
+        await new Promise(r => requestAnimationFrame(r));
+      }
+      waiting = true;
+      if (rec.state === 'recording') rec.pause();
+      v.pause();
+      before += p.end - p.start;
+    }
+    await new Promise(r => { rec.onstop = r; rec.stop(); });
   } finally {
-    cancelAnimationFrame(raf);
+    recording = false;
     document.removeEventListener('visibilitychange', hide);
     if (rec.state !== 'inactive') rec.stop();
     stream.getVideoTracks().forEach(t => t.stop());
-    v.onended = null;
-    Object.assign(v, { loop: true, ...before });
+    Object.assign(v, before);
     sound.speaker.gain.value = 1;
   }
-  return new Blob(parts, { type: type.split(';')[0] });
+  return new Blob(chunks, { type: type.split(';')[0] });
 }
 // The finished video with its words, ready to share
 let made = null;
@@ -371,8 +604,7 @@ $('share').onclick = async () => {
 };
 $('form').onsubmit = async e => {
   e.preventDefault();
-  if (!source) return say('Choose a background video first.');
-  if (!$('video').videoWidth) return say('This browser cannot open that video. Try an MP4 file.');
+  if (!parts.length) return say('Choose a background video first.');
   busy(true);
   $('save').hidden = $('share').hidden = true;
   try {
@@ -389,9 +621,9 @@ $('form').onsubmit = async e => {
     made = { file: new File([blob], $('save').download, { type: blob.type }), text };
     $('save').hidden = $('share').hidden = false;
     $('save').click();
-    const w = $('video').videoWidth, h = $('video').videoHeight, stretched = place(w, h)[2] / w > 1.3;
-    say('Done in HD (1080 × 1080). If it did not download by itself, press Save video. In WhatsApp, choose HD before you send.'
-      + (stretched ? ` The original clip is only ${w} × ${h}, so it may look soft.` : ''));
+    const soft = parts.findIndex(p => place(p.source.w, p.source.h, p)[2] / p.source.w > 1.3), from = soft >= 0 && parts[soft].source;
+    say(`Done in HD (1080 × 1080), ${clock(total())} long. If it did not download by itself, press Save video. In WhatsApp, choose HD before you send.`
+      + (from ? ` The original clip ${parts.length > 1 ? `in part ${soft + 1} ` : ''}is only ${from.w} × ${from.h}, so it may look soft.` : ''));
   } catch (err) { say(err.message); }
   busy(false);
 };

@@ -4,7 +4,7 @@ Puts the Mount Kenya News frame, a headline, a caption and a date over a backgro
 
 ## Website (`docs/`)
 
-Runs entirely in the browser. Videos stay on the device and nothing is uploaded. Most browsers make the video as fast as the device allows. Older ones record it while the clip plays, so the page must stay open. Use an up-to-date Chrome, Edge or Safari. It can also fetch links that go straight to a video file, when the other site allows it. Links to pages such as Facebook need the Windows version or the link helper.
+Runs entirely in the browser. Videos stay on the device and nothing is uploaded. Sections of one or more videos can be chosen and joined in any order. Most browsers make the video as fast as the device allows. Older ones record it while the clip plays, so the page must stay open. Use an up-to-date Chrome, Edge or Safari. It can also fetch links that go straight to a video file, when the other site allows it. Links to pages such as Facebook need the Windows version or the link helper.
 
 ## Link helper (`helper/`)
 
