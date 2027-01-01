@@ -12,18 +12,25 @@ body{margin:0;background:#eef1f7;color:#101a3a;font:16px/1.45 "Segoe UI",system-
 main{max-width:1120px;margin:0 auto;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start}
 h1{font-size:22px;margin:0 0 18px}
 #stage{position:relative;width:100%;aspect-ratio:1;background:#aab2c5;overflow:hidden}
-#stage video{position:absolute;left:0;top:0;width:100%;height:58.889%;object-fit:cover}
-#stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#view{display:block;width:100%;height:100%}
+#video{position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
+#grab{position:absolute;left:0;top:0;width:100%;height:58.889%;touch-action:none;cursor:grab}
+#grab:active{cursor:grabbing}
+#fit{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+#fit button{margin:0;padding:11px 6px}
+#fit label{margin:0;font-size:14px}
+#fit input{padding:0;accent-color:#0018a8}
 label{display:block;font-weight:700;margin:0 0 16px}
 input,textarea{display:block;width:100%;margin-top:6px;padding:11px 12px;font:inherit;font-weight:400;color:inherit;background:#fff;border:1px solid #8d97b3;border-radius:6px}
 textarea{resize:vertical;min-height:120px}
 button{width:100%;padding:13px;font:inherit;font-weight:700;border-radius:6px;cursor:pointer;border:0;background:#c80000;color:#fff}
 fieldset{border:0;margin:0;padding:0;min-width:0}
+#fit[hidden]{display:none}
 #get{margin:0 0 16px}
 #save{display:block;text-align:center;text-decoration:none;padding:13px;font-weight:700;border-radius:6px}
 #save[hidden]{display:none}
 .plain{background:#fff;color:#0018a8;border:1px solid #0018a8;margin-top:10px}
-button:disabled{background:#78809a;cursor:default}
+button:disabled{background:#78809a;color:#fff;cursor:default}
 :focus-visible{outline:3px solid #2b5cff;outline-offset:2px}
 #status{min-height:48px;margin:14px 0 0;overflow-wrap:anywhere}
 @media(max-width:820px){main{grid-template-columns:1fr;padding:16px}}
@@ -31,7 +38,21 @@ button:disabled{background:#78809a;cursor:default}
 </head>
 <body>
 <main>
-  <div id="stage"><video id="video" controls loop playsinline></video><canvas id="canvas" width="1080" height="1080"></canvas></div>
+  <div>
+    <div id="stage">
+      <video id="video" loop playsinline preload="auto"></video>
+      <canvas id="view" width="1080" height="1080"></canvas>
+      <div id="grab"></div>
+    </div>
+    <fieldset id="fit" hidden>
+      <button type="button" class="plain" id="play">Play</button>
+      <button type="button" class="plain" id="fill">Fill screen</button>
+      <button type="button" class="plain" id="whole">Show whole video</button>
+      <label>Zoom<input type="range" id="zoom" min="1" max="3" step="0.01" value="1"></label>
+      <label>Left / right<input type="range" id="x" min="0" max="1" step="0.005" value="0.5"></label>
+      <label>Up / down<input type="range" id="y" min="0" max="1" step="0.005" value="0.5"></label>
+    </fieldset>
+  </div>
   <form id="form">
     <h1>Mount Kenya News video maker</h1>
     <fieldset id="fields">
@@ -49,7 +70,10 @@ button:disabled{background:#78809a;cursor:default}
   </form>
 </main>
 <script>
-const $ = id => document.getElementById(id), ctx = $('canvas').getContext('2d');
+const $ = id => document.getElementById(id);
+const canvasOf = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+const overlay = canvasOf(1080, 1080), ctx = overlay.getContext('2d');   // frame and text
+const view = $('view').getContext('2d', { alpha: false });              // what the finished video looks like
 const TAG = 'UPDATE';                       // small blue bar above the headline
 const frame = new Image();
 const now = new Date();
@@ -94,13 +118,81 @@ function draw() {
   const step = size * 1.36, top = 830 - (rows.length - 1) * step / 2;
   rows.forEach((r, i) => ctx.fillText(r, 540, top + i * step + size * .35));
   ctx.shadowColor = 'transparent'; ctx.shadowBlur = ctx.shadowOffsetX = ctx.shadowOffsetY = 0;
+  show();
 }
+
+// Where a w x h video sits in the 1080x636 area. Zoom 1 just fills it; less leaves space around the video.
+function place(w, h) {
+  const k = Math.max(1080 / w, 636 / h) * $('zoom').value, dw = w * k, dh = h * k;
+  return [(1080 - dw) * $('x').value, (636 - dh) * $('y').value, dw, dh];
+}
+const tiny = canvasOf(32, 19), blur = tiny.getContext('2d');
+// image(context, x, y, width, height) draws the current video frame
+function compose(o, image, w, h) {
+  o.fillStyle = '#000';
+  o.fillRect(0, 0, 1080, 1080);
+  if (image) {
+    const [x, y, dw, dh] = place(w, h);
+    if (dw < 1079.5 || dh < 635.5) {          // space around the video: fill it with a soft copy
+      const k = Math.max(32 / w, 19 / h);
+      image(blur, (32 - w * k) / 2, (19 - h * k) / 2, w * k, h * k);
+      o.imageSmoothingQuality = 'high';
+      o.drawImage(tiny, 0, 0, 1080, 636);
+      o.fillStyle = 'rgba(0,0,0,.35)';
+      o.fillRect(0, 0, 1080, 636);
+    }
+    image(o, x, y, dw, dh);
+  } else {
+    o.fillStyle = '#aab2c5';
+    o.fillRect(0, 0, 1080, 636);
+  }
+  o.drawImage(overlay, 0, 0);
+}
+function show() {
+  const v = $('video');
+  compose(view, v.readyState > 1 && v.videoWidth && ((c, ...at) => c.drawImage(v, ...at)), v.videoWidth, v.videoHeight);
+}
+let playing;
+function loop() { show(); playing = requestAnimationFrame(loop); }
+$('video').onplay = () => { cancelAnimationFrame(playing); loop(); $('play').textContent = 'Pause'; };
+$('video').onpause = () => { cancelAnimationFrame(playing); $('play').textContent = 'Play'; };
+$('video').onloadeddata = () => {
+  const w = $('video').videoWidth, h = $('video').videoHeight;
+  $('fit').hidden = !w;
+  if (!w) return say('This browser cannot open that video. Try an MP4 file.');
+  $('zoom').min = Math.floor(Math.min(1080 / w, 636 / h) / Math.max(1080 / w, 636 / h) * 100) / 100;
+  fit(1);
+};
+$('video').onseeked = show;
+function fit(zoom) { $('zoom').value = zoom; $('x').value = $('y').value = .5; show(); }
+$('play').onclick = () => $('video').paused ? $('video').play() : $('video').pause();
+$('fill').onclick = () => fit(1);
+$('whole').onclick = () => fit($('zoom').min);
+for (const id of ['zoom', 'x', 'y']) $(id).oninput = show;
+$('grab').onpointerdown = e => {
+  if ($('fit').hidden || $('fit').disabled) return;
+  $('grab').setPointerCapture(e.pointerId);
+  const k = 1080 / $('stage').clientWidth, from = { x: +$('x').value, y: +$('y').value };
+  const [, , dw, dh] = place($('video').videoWidth, $('video').videoHeight);
+  $('grab').onpointermove = m => {
+    if (Math.abs(1080 - dw) > 1) $('x').value = from.x + (m.clientX - e.clientX) * k / (1080 - dw);
+    if (Math.abs(636 - dh) > 1) $('y').value = from.y + (m.clientY - e.clientY) * k / (636 - dh);
+    show();
+  };
+};
+$('grab').onpointerup = $('grab').onpointercancel = () => $('grab').onpointermove = null;
 let source = null;                          // the background video
 function use(video) {
-  if ($('video').src) URL.revokeObjectURL($('video').src);
+  const v = $('video');
+  v.pause();
+  if (v.src) URL.revokeObjectURL(v.src);
   source = video;
-  if (video) $('video').src = URL.createObjectURL(video); else $('video').removeAttribute('src');
+  $('fit').hidden = true;
+  say('');
+  if (video) v.src = URL.createObjectURL(video); else { v.removeAttribute('src'); v.load(); show(); }
 }
+$('video').onerror = () => source && say('This browser cannot open that video. Try an MP4 file.');
+const busy = on => $('fields').disabled = $('fit').disabled = on;
 const say = t => $('status').textContent = t;
 $('file').onchange = () => use($('file').files[0] || null);
 
@@ -129,18 +221,46 @@ async function fetchVideo(text) {
   return new Blob(parts, { type: type.startsWith('video/') ? type : 'video/mp4' });
 }
 $('get').onclick = async () => {
-  $('fields').disabled = true; say('Getting the video…');
+  busy(true); say('Getting the video…');
   try {
     const video = await fetchVideo($('link').value);
     $('file').value = '';
     use(video);
     say('Video ready.');
   } catch (err) { say(err.message); }
-  $('fields').disabled = false;
+  busy(false);
 };
 for (const id of ['headline', 'caption', 'date']) $(id).oninput = draw;
 
-// The finished video is recorded while the clip plays once, so it takes as long as the clip.
+// Fast way: re-encode the clip frame by frame, as quickly as the device can. Gives null where that is not possible.
+async function convert() {
+  if (!('VideoEncoder' in window && 'AudioEncoder' in window)) return null;
+  const m = await import('./mediabunny.min.mjs');
+  const input = new m.Input({ source: new m.BlobSource(source), formats: m.ALL_FORMATS });
+  try {
+    const output = new m.Output({ format: new m.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new m.BufferTarget() });
+    const page = canvasOf(1080, 1080), o = page.getContext('2d', { alpha: false });
+    const job = await m.Conversion.init({
+      input, output, tracks: 'primary', tags: {}, showWarnings: false,
+      video: {
+        codec: 'avc', bitrate: 10e6, frameRate: 30, forceTranscode: true, allowTransformationMetadata: false,
+        processedWidth: 1080, processedHeight: 1080,
+        process(frame) {
+          compose(o, (c, ...at) => frame.draw(c, ...at), frame.displayWidth, frame.displayHeight);
+          return page;
+        },
+      },
+      audio: { codec: 'aac', bitrate: 192e3 },
+    });
+    const kept = job.utilizedTracks.map(t => t.type);
+    if (!job.isValid || !kept.includes('video') || (await input.getPrimaryAudioTrack() && !kept.includes('audio'))) return null;
+    job.onProgress = n => say(`Making your video… ${Math.min(99, Math.floor(n * 100))}%`);
+    await job.execute();
+    return new Blob([output.target.buffer], { type: 'video/mp4' });
+  } finally { input.dispose(); }
+}
+
+// Slow way, for older browsers: record the clip while it plays once, so it takes as long as the clip.
 const TYPES = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
 let sound;
 async function record() {
@@ -153,20 +273,13 @@ async function record() {
     from.connect(sound.speaker).connect(audio.destination);
   }
   await sound.audio.resume();
-  const out = document.createElement('canvas'), o = out.getContext('2d', { alpha: false });
-  out.width = out.height = 1080;
   const before = { muted: v.muted, volume: v.volume };
   v.pause();
-  Object.assign(v, { loop: false, controls: false, muted: false, volume: 1, playbackRate: 1 });
+  Object.assign(v, { loop: false, muted: false, volume: 1, playbackRate: 1 });
   sound.speaker.gain.value = 0;
-  if (v.currentTime > 0) await new Promise(r => { v.onseeked = r; v.currentTime = 0; });
-  const paint = () => {
-    const k = Math.max(1080 / v.videoWidth, 636 / v.videoHeight), w = 1080 / k, h = 636 / k;
-    o.drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, 1080, 636);
-    o.drawImage($('canvas'), 0, 0);
-  };
-  paint();
-  const stream = new MediaStream([...out.captureStream(30).getVideoTracks(), ...sound.tape.stream.getAudioTracks()]);
+  if (v.currentTime > 0) await new Promise(r => { v.addEventListener('seeked', r, { once: true }); v.currentTime = 0; });
+  show();
+  const stream = new MediaStream([...$('view').captureStream(30).getVideoTracks(), ...sound.tape.stream.getAudioTracks()]);
   const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 10e6, audioBitsPerSecond: 192e3 });
   const parts = [];
   rec.ondataavailable = e => e.data.size && parts.push(e.data);
@@ -180,10 +293,9 @@ async function record() {
     await new Promise((done, fail) => {
       rec.onstop = done;
       rec.onerror = () => fail(Error('The recording failed. Try again.'));
-      v.onerror = () => fail(Error('This video could not be played to the end.'));
-      v.onended = () => { paint(); rec.stop(); };
+      v.addEventListener('error', () => fail(Error('This video could not be played to the end.')), { once: true });
+      v.onended = () => { show(); rec.stop(); };
       const tick = () => {
-        paint();
         say(`Making your video… ${Math.min(99, Math.floor(v.currentTime / v.duration * 100))}%. Keep this page open.`);
         raf = requestAnimationFrame(tick);
       };
@@ -195,8 +307,8 @@ async function record() {
     document.removeEventListener('visibilitychange', hide);
     if (rec.state !== 'inactive') rec.stop();
     stream.getVideoTracks().forEach(t => t.stop());
-    v.onended = v.onerror = v.onseeked = null;
-    Object.assign(v, { loop: true, controls: true, ...before });
+    v.onended = null;
+    Object.assign(v, { loop: true, ...before });
     sound.speaker.gain.value = 1;
   }
   return new Blob(parts, { type: type.split(';')[0] });
@@ -205,12 +317,14 @@ $('form').onsubmit = async e => {
   e.preventDefault();
   if (!source) return say('Choose a background video first.');
   if (!$('video').videoWidth) return say('This browser cannot open that video. Try an MP4 file.');
-  $('fields').disabled = true;
+  busy(true);
   $('save').hidden = true;
   try {
     draw();
     const title = $('headline').value.replace(/[^\p{L}\p{N} -]/gu, '').trim() || 'video';
-    const blob = await record();
+    $('video').pause();
+    say('Making your video…');
+    const blob = await convert().catch(err => console.warn('Fast method failed', err)) || await record();
     if ($('save').href) URL.revokeObjectURL($('save').href);
     $('save').href = URL.createObjectURL(blob);
     $('save').download = `${title} ${$('date').value}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`;
@@ -218,7 +332,7 @@ $('form').onsubmit = async e => {
     $('save').click();
     say('Done. If it did not download by itself, press Save video.');
   } catch (err) { say(err.message); }
-  $('fields').disabled = false;
+  busy(false);
 };
 frame.onload = () => document.fonts.load('20px "Montserrat Black"').then(draw, draw);
 frame.src = 'frame.png';
