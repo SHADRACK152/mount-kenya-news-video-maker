@@ -29,7 +29,8 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 #fit[hidden]{display:none}
 #get{margin:0 0 16px}
 #save{display:block;text-align:center;text-decoration:none;padding:13px;font-weight:700;border-radius:6px}
-#save[hidden]{display:none}
+#save[hidden],#share[hidden]{display:none}
+#share{background:#0b7a3e;margin-top:10px}
 .plain{background:#fff;color:#0018a8;border:1px solid #0018a8;margin-top:10px}
 button:disabled{background:#78809a;color:#fff;cursor:default}
 :focus-visible{outline:3px solid #2b5cff;outline-offset:2px}
@@ -66,6 +67,7 @@ button:disabled{background:#78809a;color:#fff;cursor:default}
     <label>Date<input type="date" id="date"></label>
     <button id="make">Make video</button>
     </fieldset>
+    <button type="button" id="share" hidden>Share to WhatsApp</button>
     <a class="plain" id="save" hidden>Save video</a>
     <p id="status" role="status"></p>
     <p>Videos you choose and make stay on this device. Nothing is uploaded.</p>
@@ -341,14 +343,36 @@ async function record() {
   }
   return new Blob(parts, { type: type.split(';')[0] });
 }
+// The finished video with its words, ready to share
+let made = null;
+$('share').onclick = async () => {
+  const { file, text } = made;
+  // Some phones drop the words when a video is shared, so keep a copy ready to paste.
+  const copied = navigator.clipboard ? navigator.clipboard.writeText(text).then(() => true, () => false) : Promise.resolve(false);
+  const paste = async () => await copied ? ' If the words are missing, paste them: they are copied.' : '';
+  if (navigator.canShare && navigator.canShare({ files: [file], text })) {
+    try {
+      await navigator.share({ files: [file], text });
+      say('Shared.' + await paste());
+    } catch (err) {
+      say(err.name === 'AbortError' ? 'Sharing was cancelled.' : 'This device could not share the video. Save it, then add it in WhatsApp.' + await paste());
+    }
+    return;
+  }
+  // No file sharing here (most computers): open WhatsApp with the words, and the video is added by hand.
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  say('WhatsApp opens with your words. Attach the saved video there yourself.' + await paste());
+};
 $('form').onsubmit = async e => {
   e.preventDefault();
   if (!source) return say('Choose a background video first.');
   if (!$('video').videoWidth) return say('This browser cannot open that video. Try an MP4 file.');
   busy(true);
-  $('save').hidden = true;
+  $('save').hidden = $('share').hidden = true;
   try {
     draw();
+    // Asterisks make the headline bold in WhatsApp
+    const head = $('headline').value.trim().toUpperCase(), text = [head && `*${head}*`, $('caption').value.trim()].filter(Boolean).join('\n\n');
     const title = $('headline').value.replace(/[^\p{L}\p{N} -]/gu, '').trim() || 'video';
     $('video').pause();
     say('Making your video…');
@@ -356,7 +380,8 @@ $('form').onsubmit = async e => {
     if ($('save').href) URL.revokeObjectURL($('save').href);
     $('save').href = URL.createObjectURL(blob);
     $('save').download = `${title} ${$('date').value}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`;
-    $('save').hidden = false;
+    made = { file: new File([blob], $('save').download, { type: blob.type }), text };
+    $('save').hidden = $('share').hidden = false;
     $('save').click();
     say('Done. If it did not download by itself, press Save video.');
   } catch (err) { say(err.message); }
