@@ -68,7 +68,7 @@ button:disabled{background:#78809a;color:#fff;cursor:default}
     </fieldset>
     <a class="plain" id="save" hidden>Save video</a>
     <p id="status" role="status"></p>
-    <p>Your video stays on this device. Nothing is uploaded.</p>
+    <p>Videos you choose and make stay on this device. Nothing is uploaded.</p>
   </form>
 </main>
 <script>
@@ -202,7 +202,7 @@ $('file').onchange = () => use($('file').files[0] || null);
 const PAGES = /(^|\.)(youtube\.com|youtu\.be|facebook\.com|fb\.watch|tiktok\.com|instagram\.com|x\.com|twitter\.com|vimeo\.com|dailymotion\.com)$/i;
 const INSTEAD = ' Download the video to your device, then use the file box above.';
 // Address of the link helper (see helper/), which can fetch from those sites. Empty: not set up.
-let HELPER = '';
+const HELPER = 'https://mount-kenya-news-helper.onrender.com';
 async function viaHelper(url) {
   const pass = $('pass').value;
   if (!pass) throw Error('Type the team password to use links from this site.');
